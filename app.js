@@ -67,11 +67,15 @@ function buildDeck(L){
 const BOOK={},ZBOOK={},BYID={ko:new Map(),en:new Map(),zh:new Map()};
 function rebuildDecks(){DECKS.ko=buildDeck('ko');DECKS.en=buildDeck('en');DECKS.zh=buildDeck('zh');for(const L of LANGS){BYID[L]=new Map(DECKS[L].map(c=>[c.id,c]))}}
 const topicsOf=L=>[...new Set(DECKS[L].map(c=>c.topic))];
-const UI={scope:null,topic:{ko:'all',en:'all',zh:'all'},qtype:{ko:'meaning',en:'meaning',zh:'meaning'},ltype:'lchoose',addOpen:false,search:'',status:'all'};
+const rangeOn=L=>!!(S.settings.rangeOn&&S.settings.rangeOn[L]);
+const UI={scope:null,topic:{ko:rangeOn('ko')?'range':'all',en:'all',zh:rangeOn('zh')?'range':'all'},qtype:{ko:'meaning',en:'meaning',zh:'meaning'},ltype:'lchoose',addOpen:false,search:'',status:'all'};
 const scoped=L=>!!UI.scope&&UI.scope.lang===L;
-const topicKey=L=>scoped(L)?'scope:'+UI.scope.label:UI.topic[L];
+const hasBook=L=>!!(typeof BOOKS!=='undefined'&&BOOKS[L]&&BOOKS[L].units().length);
+const topicKey=L=>scoped(L)?'scope:'+UI.scope.label:UI.topic[L]==='range'&&hasBook(L)?'range:'+bookRange(L).join('-'):UI.topic[L];
 function setScope(ids,label){UI.scope={lang:S.lang,ids:new Set(ids),order:ids,label};R.built=false;QS.quiz=QS.listen=null}
-function filtered(L){if(scoped(L))return UI.scope.order.map(id=>BYID[L].get(id)).filter(Boolean);const t=UI.topic[L];if(t!=='all'&&!topicsOf(L).includes(t))UI.topic[L]='all';return UI.topic[L]==='all'?DECKS[L]:DECKS[L].filter(c=>c.topic===UI.topic[L])}
+function filtered(L){if(scoped(L))return UI.scope.order.map(id=>BYID[L].get(id)).filter(Boolean);const t=UI.topic[L];
+  if(t==='range'){if(hasBook(L)){const [a,b]=bookRange(L);return unitIds(a,b,L).map(id=>BYID[L].get(id)).filter(Boolean)}UI.topic[L]='all'}
+  else if(t!=='all'&&!topicsOf(L).includes(t))UI.topic[L]='all';return UI.topic[L]==='all'?DECKS[L]:DECKS[L].filter(c=>c.topic===UI.topic[L])}
 const rec=(L,c)=>S.cards[L][c.id];
 const statusOf=r=>!r?'new':r.i>=7?'known':'learning';
 const STATUS_VN={new:'Mới',learning:'Đang học',known:'Đã nhớ'};
@@ -290,10 +294,25 @@ $('#sync').addEventListener('click',()=>{if(SY.ref)pull();else if(gistOn())gistS
 
 function topicSelect(L){
   if(scoped(L))return `<div class="scopebar"><span>Theo sách: ${esc(UI.scope.label.replace(/^Sách: /,''))}</span><button class="linkbtn" id="scopeExit" type="button">Bỏ lọc</button></div>`;
-  const ts=topicsOf(L),cur=UI.topic[L];
-  return `<label class="tsel"><span>Chủ đề</span><select class="sel" id="topicSel"><option value="all">Tất cả chủ đề (${DECKS[L].length})</option>${ts.map(t=>`<option value="${esc(t)}"${cur===t?' selected':''}>${esc(t)} (${DECKS[L].filter(c=>c.topic===t).length})</option>`).join('')}</select></label>`;
+  const ts=topicsOf(L),cur=UI.topic[L],bk=hasBook(L);
+  let rg='';
+  if(bk&&cur==='range'){
+    const [a,b]=bookRange(L),n=filtered(L).length,us=BOOKS[L].units();
+    const o=x=>us.map(u=>`<option value="${u.n}"${u.n===x?' selected':''}>Bài ${u.n}</option>`).join('');
+    rg=`<div class="range rsel"><span>Từ</span><select class="sel" id="rgFrom" aria-label="Từ bài">${o(a)}</select><span>đến</span><select class="sel" id="rgTo" aria-label="Đến bài">${o(b)}</select><small class="muted">${n} từ</small></div>`;
+  }
+  return `<label class="tsel"><span>Chủ đề</span><select class="sel" id="topicSel"><option value="all">Tất cả chủ đề (${DECKS[L].length})</option>${bk?`<option value="range"${cur==='range'?' selected':''}>Từ bài … đến bài …</option>`:''}${ts.map(t=>`<option value="${esc(t)}"${cur===t?' selected':''}>${esc(t)} (${DECKS[L].filter(c=>c.topic===t).length})</option>`).join('')}</select></label>${rg}`;
 }
-function bindTopic(after){const x=$('#scopeExit');if(x)x.addEventListener('click',()=>{UI.scope=null;R.built=false;QS.quiz=QS.listen=null;after()});const s=$('#topicSel');if(s)s.addEventListener('change',()=>{UI.topic[S.lang]=s.value;after()})}
+function setTopic(L,v){
+  UI.topic[L]=v;const on=v==='range';
+  if(rangeOn(L)!==on){S.settings.rangeOn=Object.assign({},S.settings.rangeOn,{[L]:on});S.sAt=Date.now();save()}
+}
+function bindTopic(after){
+  const x=$('#scopeExit');if(x)x.addEventListener('click',()=>{UI.scope=null;R.built=false;QS.quiz=QS.listen=null;after()});
+  const s=$('#topicSel');if(s)s.addEventListener('change',()=>{setTopic(S.lang,s.value);after()});
+  const f=$('#rgFrom'),t=$('#rgTo');
+  if(f&&t){const B=BOOKS[S.lang],ch=()=>{S.settings[B.from]=+f.value;S.settings[B.to]=+t.value;S.sAt=Date.now();save();R.built=false;QS.quiz=QS.listen=null;after()};f.addEventListener('change',ch);t.addEventListener('change',ch)}
+}
 
 /* ---------- Review ---------- */
 const R={queue:[],cur:null,flipped:false,extra:0,built:false,lang:null,topic:null};
@@ -329,10 +348,11 @@ function viewReview(){
     const deck=filtered(L),now=Date.now();
     const remainNew=deck.filter(c=>!rec(L,c)).length;
     const next=deck.map(c=>rec(L,c)).filter(r=>r&&r.d>now).reduce((m,r)=>Math.min(m,r.d),Infinity);
-    const t=todayPeek(L);
+    const t=todayPeek(L),inDeck=new Set(deck.map(c=>c.id));
+    const outDue=deck.length===DECKS[L].length?0:DECKS[L].filter(c=>{const r=rec(L,c);return r&&!inDeck.has(c.id)&&isDue(r,now,endOfDay())}).length;
     const art=L==='ko'?wordVisual({w:'잘했어요'},'ko'):`<div class="sheet"><span class="eword">Well done</span></div>`;
     v.innerHTML=tb+`<div class="card done">${art}<h2>${t.n+t.r?'Xong phần hôm nay':'Chưa có thẻ nào đến hạn'}</h2>
-      <p class="muted">${t.n+t.r?`Hôm nay bạn đã học ${t.n} từ mới và ôn ${t.r} lượt. `:''}${next<Infinity?`Thẻ tiếp theo đến hạn sau ${fmtIvl(next-now)}.`:''}${remainNew?'':' Bạn đã học hết từ trong chủ đề này.'}</p>
+      <p class="muted">${t.n+t.r?`Hôm nay bạn đã học ${t.n} từ mới và ôn ${t.r} lượt. `:''}${next<Infinity?`Thẻ tiếp theo đến hạn sau ${fmtIvl(next-now)}.`:''}${remainNew?'':(UI.topic[L]==='range'&&!scoped(L)?' Bạn đã học hết từ mới trong các bài đã chọn.':' Bạn đã học hết từ trong chủ đề này.')}${outDue?` Còn ${outDue} thẻ đến hạn ở ngoài phạm vi đang chọn; chọn “Tất cả chủ đề” để ôn.`:''}</p>
       <div class="btns">${remainNew?`<button class="btn" id="more">Học thêm ${Math.min(10,remainNew)} từ mới</button>`:''}<button class="btn ghost" id="goQuiz">Làm bài kiểm tra</button></div></div>`;
     bindTopic(()=>{R.built=false;viewReview()});
     const m=$('#more');if(m)m.addEventListener('click',()=>{R.extra+=10;R.built=false;viewReview()});
@@ -742,8 +762,8 @@ const BOOKS={
 };
 const BK={unit:{ko:null,zh:null}};
 const curBook=()=>BOOKS[S.lang];
-function bookRange(){const B=curBook(),units=B.units(),max=units.length||1;let a=S.settings[B.from]||1,b=S.settings[B.to]||B.defTo;a=Math.min(Math.max(1,a),max);b=Math.min(Math.max(1,b),max);return[Math.min(a,b),Math.max(a,b)]}
-function unitIds(a,b){const B=curBook(),ids=[],seen=new Set();for(let n=a;n<=b;n++)for(const id of B.ids(n))if(!seen.has(id)){seen.add(id);ids.push(id)}return ids}
+function bookRange(L=S.lang){const B=BOOKS[L],units=B.units(),max=units.length||1;let a=S.settings[B.from]||1,b=S.settings[B.to]||B.defTo;a=Math.min(Math.max(1,a),max);b=Math.min(Math.max(1,b),max);return[Math.min(a,b),Math.max(a,b)]}
+function unitIds(a,b,L=S.lang){const B=BOOKS[L],ids=[],seen=new Set();for(let n=a;n<=b;n++)for(const id of B.ids(n))if(!seen.has(id)){seen.add(id);ids.push(id)}return ids}
 function unitStats(ids){const C=S.cards[S.lang];let k=0,l=0,n=0;for(const id of ids){const s=statusOf(C[id]);if(s==='known')k++;else if(s==='learning')l++;else n++}return{k,l,n,t:ids.length}}
 const pctOf=s=>s.t?Math.round((s.k+s.l*0.5)/s.t*100):0;
 function goScoped(ids,label,view){setScope(ids,label);if(view==='quiz'&&S.lang==='ko'&&UI.qtype.ko==='fill')UI.qtype.ko='meaning';VIEW=view;render();window.scrollTo(0,0)}
@@ -761,13 +781,16 @@ function viewBook(){
       <div class="chips"><span><b>${st.k}</b> đã nhớ</span><span><b>${st.l}</b> đang học</span><span><b>${st.n}</b> chưa học</span><span>${st.t} từ</span></div>
       <div class="bar"><i style="width:${pctOf(st)}%"></i></div>
       ${st.n?`<p class="muted small">Với ${S.settings.newPerDay} từ mới mỗi ngày, cần khoảng ${days} ngày để học hết phần chưa học. Bạn có thể tăng số từ mới mỗi ngày trong Cài đặt.</p>`:''}
-      <div class="btns two"><button class="btn" id="bkRev">Ôn thẻ</button><button class="btn ghost" id="bkQuiz">Kiểm tra</button></div>
+      <div class="btns three"><button class="btn" id="bkRev">Ôn thẻ</button><button class="btn ghost" id="bkQuiz">Kiểm tra</button><button class="btn ghost" id="bkListen">Nghe</button></div>
+      <p class="muted small" style="margin:8px 0 0">Phạm vi này cũng chọn được ở ô Chủ đề (mục “Từ bài … đến bài …”) trong các tab Ôn thẻ, Kiểm tra, Nghe và Từ vựng.</p>
     </section>
     <ol class="units">${units.map(u=>{const s=unitStats(B.ids(u.n));const nt=B.note(u.n);return `${nt?`<li class="rev">${esc(nt)}</li>`:''}<li><button class="unit${u.n>=a&&u.n<=b?' inrange':''}" data-u="${u.n}"><span class="un">${u.n}</span><span class="ut"><b class="${fc(L)}" lang="${L}">${esc(u.ko)}</b><small>${esc(u.vn)}</small></span><span class="up"><span class="mini"><i style="width:${pctOf(s)}%"></i></span><small>${s.k}/${s.t}</small></span></button></li>`}).join('')}<li class="rev">${esc(B.endNote)}</li></ol>`;
   const setR=()=>{S.settings[B.from]=+$('#bkFrom').value;S.settings[B.to]=+$('#bkTo').value;S.sAt=Date.now();save();viewBook()};
   $('#bkFrom').addEventListener('change',setR);$('#bkTo').addEventListener('change',setR);
-  $('#bkRev').addEventListener('click',()=>goScoped(ids,`Sách: bài ${a}–${b}`,'review'));
-  $('#bkQuiz').addEventListener('click',()=>goScoped(ids,`Sách: bài ${a}–${b}`,'quiz'));
+  const goRange=view=>{UI.scope=null;setTopic(L,'range');R.built=false;QS.quiz=QS.listen=null;VIEW=view;render();window.scrollTo(0,0)};
+  $('#bkRev').addEventListener('click',()=>goRange('review'));
+  $('#bkQuiz').addEventListener('click',()=>goRange('quiz'));
+  $('#bkListen').addEventListener('click',()=>goRange('listen'));
   $$('.unit').forEach(btn=>btn.addEventListener('click',()=>{BK.unit[L]=+btn.dataset.u;viewBook();window.scrollTo(0,0)}));
 }
 function viewUnit(n){

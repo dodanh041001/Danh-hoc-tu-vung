@@ -318,3 +318,9 @@ body[data-zsize="xl"] .card:not(.done) .grid:not(.long) .cell{--s:min(clamp(72px
 .card .grid[lang="zh"]{cursor:pointer}
 .frow{display:flex;gap:10px;justify-content:center}
 .set .seg3{grid-template-columns:repeat(3,1fr)}
+/* Ôn theo phạm vi bài */
+.btns.three{grid-template-columns:repeat(3,1fr)}
+.rsel{flex:1 1 100%;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--muted)}
+.rsel .sel{flex:1 1 90px;min-width:0}
+.rsel small{flex:0 0 auto}
+.btns.three .btn{padding-left:6px;padding-right:6px;white-space:nowrap}
