@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Danh Lướt Thẻ — Học Từ Vựng Kiểu Reels</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #07070b;
+      color: #f8fafc;
+    }
+
+    /* Snap scroll feed */
+    #feed {
+      height: 100%;
+      width: 100%;
+      overflow-y: scroll;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior-y: contain;
+    }
+    #feed::-webkit-scrollbar {
+      display: none;
+    }
+
+    .feed-card {
+      height: 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Minimalist calm monochrome themes */
+    .theme-ko-0, .theme-en-0, .theme-zh-0 { background: linear-gradient(180deg, #111216 0%, #0d0e11 100%); }
+    .theme-ko-1, .theme-en-1, .theme-zh-1 { background: linear-gradient(180deg, #131419 0%, #0e0f13 100%); }
+    .theme-quiz { background: linear-gradient(180deg, #15161c 0%, #0e0f14 100%); }
+
+    /* Reveal animation */
+    .reveal-box {
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: top center;
+    }
+    .reveal-box.is-hidden {
+      opacity: 0;
+      transform: translateY(10px) scale(0.98);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: 0;
+      border-color: transparent;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .reveal-box.is-shown {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      max-height: 340px;
+    }
+
+    /* Heart burst animation */
+    @keyframes heartPop {
+      0% { transform: translate(-50%, -50%) scale(0.3) rotate(-12deg); opacity: 0; }
+      25% { transform: translate(-50%, -50%) scale(1.25) rotate(6deg); opacity: 1; }
+      60% { transform: translate(-50%, -62%) scale(1.05) rotate(-3deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -95%) scale(1.4) rotate(0deg); opacity: 0; }
+    }
+    .heart-burst {
+      position: absolute;
+      pointer-events: none;
+      z-index: 40;
+      animation: heartPop 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      filter: drop-shadow(0 8px 24px rgba(244, 63, 94, 0.6));
+    }
+
+    /* XP float animation */
+    @keyframes xpFloat {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 0; }
+      20% { transform: translate(-50%, -14px) scale(1.08); opacity: 1; }
+      100% { transform: translate(-50%, -62px) scale(0.95); opacity: 0; }
+    }
+    .xp-float {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      pointer-events: none;
+      z-index: 80;
+      animation: xpFloat 0.95s ease-out forwards;
+    }
+
+    /* Subtle pulse for active audio */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+      70% { box-shadow: 0 0 0 12px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .speaking-ring {
+      animation: pulseRing 1.1s infinite;
+    }
+
+    /* No scrollbar for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Auto-play progress line */
+    .autoplay-bar {
+      transition: width linear;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center bg-[#07070b] text-slate-50">
+
+  <!-- Desktop Ambient Side Info (hidden on mobile/narrow) -->
+  <aside class="hidden lg:flex flex-col justify-between w-72 h-[92dvh] mr-6 py-4 select-none">
+    <div>
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-xl bg-zinc-800 border border-white/10 flex items-center justify-center">
+          <i data-lucide="flame" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight">Danh Lướt Thẻ</h1>
+          <p class="text-xs text-slate-400">Học từ vựng kiểu Reels</p>
+        </div>
+      </div>
+
+      <div id="desktopSyncCard" class="mt-5 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-semibold text-slate-300">Nguồn GitHub</span>
+          <span id="desktopSyncDot" class="inline-flex items-center gap-1.5 text-[11px] font-medium text-amber-300">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Đang tải...
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 break-all leading-relaxed">dodanh041001/Danh-hoc-tu-vung</p>
+        <div id="desktopDeckCounts" class="mt-2.5 grid grid-cols-3 gap-1.5 text-center">
+          <div class="rounded-lg bg-white/5 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400">🇰🇷 Hàn</div>
+            <div id="cntKoDesktop" class="text-xs font-bold text-zinc-100">--</div>
+          </div>
+          <div class="rounded-lg bg-white/5 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400">🇬🇧 Anh</div>
+            <div id="cntEnDesktop" class="text-xs font-bold text-zinc-100">--</div>
+          </div>
+          <div class="rounded-lg bg-white/5 py-1.5 px-1">
+            <div class="text-[10px] text-slate-400">🇨🇳 Trung</div>
+            <div id="cntZhDesktop" class="text-xs font-bold text-zinc-100">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 p-3.5 rounded-2xl bg-white/[0.04] border border-white/10">
+        <div class="text-xs font-semibold text-slate-300 mb-2.5">Phím tắt nhanh</div>
+        <div class="space-y-2 text-xs text-slate-400">
+          <div class="flex items-center justify-between"><span>Lướt thẻ tiếp / trước</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">↓ / ↑</span></div>
+          <div class="flex items-center justify-between"><span>Mở / ẩn nghĩa</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">Space</span></div>
+          <div class="flex items-center justify-between"><span>Nghe phát âm</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">S</span></div>
+          <div class="flex items-center justify-between"><span>Thả tim lưu từ</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">H</span></div>
+          <div class="flex items-center justify-between"><span>Đánh dấu đã thuộc</span><span class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">M</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10">
+      <div class="flex items-center justify-between text-xs mb-1.5">
+        <span class="font-semibold text-white">Mục tiêu hôm nay</span>
+        <span id="desktopDailyText" class="font-bold text-zinc-200">0 / 30</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+        <div id="desktopDailyBar" class="h-full rounded-full bg-zinc-200 transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-300">
+        <span id="desktopMasteredText">Đã thuộc: 0 từ</span>
+        <span id="desktopSavedText">Đã lưu: 0</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Phone-Frame Feed Container -->
+  <main class="relative w-full h-[100dvh] md:max-w-[440px] md:h-[92dvh] md:rounded-[30px] md:border md:border-white/15 md:shadow-[0_24px_80px_rgba(0,0,0,0.75)] overflow-hidden bg-slate-950 flex flex-col">
+
+    <!-- Auto-play top thin bar -->
+    <div id="autoplayTrack" class="absolute top-0 left-0 right-0 h-1 bg-white/10 z-40 hidden">
+      <div id="autoplayBar" class="h-full bg-zinc-300 autoplay-bar" style="width: 0%"></div>
+    </div>
+
+    <!-- Top Floating HUD -->
+    <header class="absolute top-0 left-0 right-0 z-30 pt-3 pb-2 px-3 bg-gradient-to-b from-black/75 via-black/40 to-transparent pointer-events-none">
+      <!-- Row 1: Gamification pills + actions -->
+      <div class="flex items-center justify-between gap-2 pointer-events-auto">
+        <div class="flex items-center gap-1.5">
+          <!-- Combo / Streak pill -->
+          <div id="comboBadge" class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-900/90 backdrop-blur-md border border-white/10 text-xs font-semibold text-zinc-200 transition-transform">
+            <span>🔥</span>
+            <span id="comboText">x1</span>
+          </div>
+          <!-- XP & Level pill -->
+          <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
+            <span id="levelBadge" class="text-zinc-100 font-bold">Lv.1</span>
+            <span class="text-white/30">•</span>
+            <span id="xpText" class="text-slate-200">0 XP</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <!-- Auto-play hands-free toggle -->
+          <button id="btnAutoPlay" type="button" title="Tự động phát & lướt rảnh tay" class="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-slate-200 hover:bg-white/15 transition">
+            <i data-lucide="play" class="w-4 h-4"></i>
+          </button>
+          <!-- Sound FX toggle -->
+          <button id="btnSfx" type="button" title="Bật/tắt âm thanh hiệu ứng" class="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-slate-200 hover:bg-white/15 transition">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <!-- Filter & Settings drawer button -->
+          <button id="btnOpenSettings" type="button" title="Bộ lọc chủ đề & Cài đặt" class="w-8 h-8 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-slate-200 hover:bg-white/15 transition relative">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+            <span id="syncIndicatorDot" class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: TikTok-style Language Tabs -->
+      <nav class="mt-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5" aria-label="Chọn ngôn ngữ">
+        <button type="button" data-lang="all" class="lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-white text-slate-950 shadow">
+          Dành cho bạn
+        </button>
+        <button type="button" data-lang="ko" class="lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-black/45 text-slate-200 border border-white/15 backdrop-blur-md hover:bg-white/15">
+          🇰🇷 Hàn
+        </button>
+        <button type="button" data-lang="en" class="lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-black/45 text-slate-200 border border-white/15 backdrop-blur-md hover:bg-white/15">
+          🇬🇧 Anh
+        </button>
+        <button type="button" data-lang="zh" class="lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-black/45 text-slate-200 border border-white/15 backdrop-blur-md hover:bg-white/15">
+          🇨🇳 Trung
+        </button>
+        <button type="button" data-lang="saved" class="lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-black/45 text-rose-200 border border-rose-400/25 backdrop-blur-md hover:bg-rose-500/20">
+          ❤️ Đã lưu
+        </button>
+      </nav>
+    </header>
+
+    <!-- Vertical Snap Feed -->
+    <div id="feed" tabindex="0" aria-label="Luồng thẻ từ vựng"></div>
+
+    <!-- Bottom Subtle Progress & Navigation Hint -->
+    <div class="absolute bottom-3 left-3 right-16 z-20 pointer-events-none flex items-center justify-between text-[11px] text-white/55">
+      <div class="flex items-center gap-2 bg-black/35 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+        <span id="mobileDailyText">🎯 0/30 hôm nay</span>
+        <span class="text-white/25">|</span>
+        <span id="feedStatusText">Đang đồng bộ...</span>
+      </div>
+    </div>
+
+    <!-- Desktop Quick Up/Down Nav Buttons inside frame bottom-right corner? No, keep right rail clean! -->
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed md:absolute bottom-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-full bg-slate-900/95 border border-white/15 text-xs font-semibold text-white shadow-xl opacity-0 translate-y-2 transition-all duration-200 whitespace-nowrap"></div>
+
+    <!-- Settings & Filter Bottom Sheet Modal -->
+    <div id="settingsModal" class="fixed md:absolute inset-0 z-50 hidden">
+      <div id="settingsBackdrop" class="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity"></div>
+      <div class="absolute bottom-0 left-0 right-0 max-h-[84%] bg-[#10111a] border-t border-white/15 rounded-t-3xl flex flex-col overflow-hidden shadow-2xl">
+        <!-- Sheet Handle & Header -->
+        <div class="pt-3 pb-2 px-5 flex items-center justify-between border-b border-white/10 shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-cyan-400"></i>
+            <h2 class="text-sm font-bold text-white">Tùy chỉnh luồng lướt</h2>
+          </div>
+          <button id="btnCloseSettings" type="button" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-slate-300 hover:bg-white/20">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Sheet Body -->
+        <div class="p-5 overflow-y-auto space-y-5 text-sm">
+          <!-- GitHub Sync Status Box -->
+          <div class="p-3.5 rounded-2xl bg-white/[0.04] border border-white/10">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                  <i data-lucide="github" class="w-3.5 h-3.5 text-slate-300"></i>
+                  Kho GitHub của bạn
+                </div>
+                <div id="modalSyncDetail" class="text-[11px] text-slate-400 mt-0.5">Đang tải từ dodanh041001/Danh-hoc-tu-vung...</div>
+              </div>
+              <button id="btnResyncGithub" type="button" class="shrink-0 px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 text-xs font-bold hover:bg-cyan-500/30 transition">
+                Đồng bộ lại
+              </button>
+            </div>
+            <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">Hoặc nạp tệp <code class="text-slate-200">data-*.js</code> từ máy:</span>
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-semibold text-slate-200 transition">
+                Chọn tệp .js
+                <input id="fileUploadJs" type="file" accept=".js,.json" multiple class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Learning Behavior Toggles -->
+          <div class="space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Trải nghiệm lướt thẻ</div>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Tự phát âm khi lướt tới thẻ</div>
+                <div class="text-[11px] text-slate-400">Tự đọc tiếng Hàn / Anh / Trung như video ngắn</div>
+              </div>
+              <input id="toggleAutoTts" type="checkbox" class="w-4 h-4 accent-cyan-400 rounded" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Xen kẽ Mini-Quiz bất ngờ</div>
+                <div class="text-[11px] text-slate-400">Cứ 5 thẻ xuất hiện 1 câu trắc nghiệm +25 XP</div>
+              </div>
+              <input id="toggleQuiz" type="checkbox" class="w-4 h-4 accent-violet-400 rounded" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Ẩn các từ đã thuộc</div>
+                <div class="text-[11px] text-slate-400">Tập trung lướt từ mới & từ hay quên</div>
+              </div>
+              <input id="toggleHideMastered" type="checkbox" class="w-4 h-4 accent-emerald-400 rounded" />
+            </label>
+
+            <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/10 cursor-pointer">
+              <div>
+                <div class="text-xs font-semibold text-white">Hiện sẵn nghĩa (không cần bấm lật)</div>
+                <div class="text-[11px] text-slate-400">Hợp để lướt nhanh như đọc bảng tin</div>
+              </div>
+              <input id="toggleAlwaysReveal" type="checkbox" class="w-4 h-4 accent-amber-400 rounded" />
+            </label>
+          </div>
+
+          <!-- Topic Filter -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Lọc theo chủ đề / bài học</span>
+              <button id="btnClearTopic" type="button" class="text-[11px] font-semibold text-cyan-400 hover:underline">Tất cả chủ đề</button>
+            </div>
+            <select id="topicSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-xs text-white focus:outline-none focus:border-cyan-400">
+              <option value="__ALL__">Tất cả chủ đề đang chọn</option>
+            </select>
+          </div>
+
+          <!-- Reset progress -->
+          <div class="pt-2 border-t border-white/10 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Tiến độ lưu cục bộ trên trình duyệt</span>
+            <button id="btnResetProgress" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold hover:bg-rose-500/25 transition">
+              Đặt lại tiến độ
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Reset Modal (no native confirm()) -->
+    <div id="confirmModal" class="fixed md:absolute inset-0 z-[60] hidden items-center justify-center p-5">
+      <div class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+      <div class="relative w-full max-w-xs rounded-2xl bg-[#141624] border border-white/15 p-5 shadow-2xl">
+        <h3 class="text-sm font-bold text-white">Đặt lại toàn bộ tiến độ?</h3>
+        <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Điểm XP, combo, danh sách từ đã thuộc và từ đã thả tim sẽ được xóa về 0.</p>
+        <div class="mt-4 flex items-center justify-end gap-2">
+          <button id="btnCancelReset" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-semibold text-slate-200 hover:bg-white/15">Hủy</button>
+          <button id="btnConfirmReset" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500 text-xs font-bold text-white hover:bg-rose-600">Xóa tiến độ</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const REPO_OWNER = 'dodanh041001';
+      const REPO_NAME = 'Danh-hoc-tu-vung';
+      const REPO_BRANCH = 'main';
+      const DATA_FILES = [
+        { lang: 'ko', file: 'data-ko.js' },
+        { lang: 'en', file: 'data-en.js' },
+        { lang: 'zh', file: 'data-zh.js' }
+      ];
+
+      // Grounded fallback sample entries verified from dodanh041001/Danh-hoc-tu-vung
+      const FALLBACK_CARDS = [
+        {
+          id: 'ko:감사합니다',
+          lang: 'ko',
+          topic: 'Chào hỏi & lịch sự',
+          term: '감사합니다',
+          sub: 'Giao tiếp',
+          meaning: 'cảm ơn (trang trọng)',
+          note: '감사 感謝 · cảm tạ',
+          example: '도와주셔서 정말 [감사합니다].',
+          translation: 'Thật sự cảm ơn vì đã giúp tôi.',
+          speechLang: 'ko-KR'
+        },
+        {
+          id: 'en:curriculum',
+          lang: 'en',
+          topic: 'Giáo dục',
+          term: 'curriculum',
+          sub: 'n',
+          meaning: 'chương trình giảng dạy',
+          note: 'school curriculum; a broad / rigid curriculum',
+          example: 'Coding should be part of the school [curriculum].',
+          translation: 'Lập trình nên là một phần của chương trình học ở trường.',
+          speechLang: 'en-US'
+        },
+        {
+          id: 'zh:你',
+          lang: 'zh',
+          topic: 'Bài 1: 你好',
+          term: '你',
+          sub: 'nǐ',
+          meaning: 'bạn, anh, chị (ngôi thứ hai)',
+          note: 'nễ',
+          example: '[你]是学生吗？',
+          translation: 'Bạn là học sinh à?',
+          speechLang: 'zh-CN'
+        },
+        {
+          id: 'ko:공장 직원',
+          lang: 'ko',
+          topic: 'KIIP Bài 1',
+          term: '공장 직원',
+          sub: 'KIIP 초급 1',
+          meaning: 'công nhân nhà máy',
+          note: '공장 工場 · công trường',
+          example: '',
+          translation: '',
+          speechLang: 'ko-KR'
+        }
+      ];
+
+      // --- Storage Helpers ---
+      const STORAGE_KEY = 'danh_luot_the_v1';
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      const defaultState = {
+        xp: 0,
+        combo: 1,
+        dailyDate: getTodayKey(),
+        dailyCount: 0,
+        dailyGoal: 30,
+        mastered: {},
+        saved: {},
+        settings: {
+          sfx: true,
+          autoTts: false,
+          quizEnabled: true,
+          hideMastered: false,
+          alwaysReveal: false
+        }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          const merged = {
+            ...defaultState,
+            ...parsed,
+            settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+            mastered: parsed.mastered || {},
+            saved: parsed.saved || {}
+          };
+          if (merged.dailyDate !== getTodayKey()) {
+            merged.dailyDate = getTodayKey();
+            merged.dailyCount = 0;
+          }
+          return merged;
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        } catch (e) {
+          // Ignore storage quota or sandbox blocks
+        }
+      }
+
+      let appState = loadState();
+      let allCards = [...FALLBACK_CARDS];
+      let activeLang = 'all';
+      let activeTopic = '__ALL__';
+      let feedItems = [];
+      let renderedCount = 0;
+      let activeFeedIndex = 0;
+      let seenCardIdsThisSession = new Set();
+      let retryQueue = [];
+      let syncMeta = { status: 'loading', ko: 0, en: 0, zh: 0, source: 'sample' };
+
+      // Auto-play timer state
+      let autoPlayOn = false;
+      let autoPlayTimer = null;
+      const AUTO_PLAY_MS = 5200;
+
+      // --- Web Audio Synth SFX ---
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSfx(type) {
+        if (!appState.settings.sfx) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'flip') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(740, now + 0.07);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        } else if (type === 'heart') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        } else if (type === 'master') {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now + i * 0.055);
+            g.gain.setValueAtTime(0.09, now + i * 0.055);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.18);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(now + i * 0.055);
+            o.stop(now + i * 0.055 + 0.19);
+          });
+        } else if (type === 'quizRight') {
+          [587.33, 739.99, 880, 1174.66].forEach((freq, i) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + i * 0.05);
+            g.gain.setValueAtTime(0.09, now + i * 0.05);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.22);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(now + i * 0.05);
+            o.stop(now + i * 0.05 + 0.23);
+          });
+        } else if (type === 'quizWrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        }
+      }
+
+      // --- Speech Synthesis ---
+      function speakTerm(text, langCode, btnEl) {
+        if (!text || !('speechSynthesis' in window)) {
+          showToast('Trình duyệt không hỗ trợ đọc phát âm');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = langCode || 'en-US';
+          utter.rate = langCode === 'zh-CN' ? 0.88 : 0.94;
+          if (btnEl) {
+            btnEl.classList.add('speaking-ring', 'bg-cyan-500/35');
+            utter.onend = () => btnEl.classList.remove('speaking-ring', 'bg-cyan-500/35');
+            utter.onerror = () => btnEl.classList.remove('speaking-ring', 'bg-cyan-500/35');
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (e) {
+          // Ignore speech synthesis errors
+        }
+      }
+
+      // --- Toast & Floating XP ---
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2100);
+      }
+
+      function showXpPop(label, colorClass) {
+        const pop = document.createElement('div');
+        pop.className = `xp-float px-3.5 py-1.5 rounded-full bg-black/75 border border-white/20 text-sm font-black shadow-xl ${colorClass || 'text-emerald-300'}`;
+        pop.textContent = label;
+        document.body.appendChild(pop);
+        setTimeout(() => pop.remove(), 980);
+      }
+
+      function fireMiniConfetti() {
+        // Minimalist mode: keep feedback calm without confetti bursts
+      }
+
+      // --- Flexible GitHub JS Data Parser ---
+      function extractVarsFromJs(code, varNames) {
+        const returnPairs = varNames
+          .map(v => `${v}: (typeof ${v} !== 'undefined' ? ${v} : null)`)
+          .join(', ');
+        const fn = new Function(`${code}\nreturn { ${returnPairs} };`);
+        return fn();
+      }
+
+      function iterateTopicGroups(container, defaultTopic) {
+        const groups = [];
+        if (!container) return groups;
+
+        if (Array.isArray(container)) {
+          if (container.length === 0) return groups;
+          const first = container[0];
+          // Case 1: Array of objects [{topic/title/name/t/n, words/items/w/list}, ...]
+          if (first && typeof first === 'object' && !Array.isArray(first)) {
+            for (const obj of container) {
+              const name = obj.topic || obj.title || obj.name || obj.t || obj.vn || obj.ko || obj.n || defaultTopic;
+              const arr = obj.words || obj.items || obj.w || obj.list || obj.v || Object.values(obj).find(Array.isArray);
+              if (Array.isArray(arr)) groups.push([String(name), arr]);
+            }
+          }
+          // Case 2: Array of [topicName, wordArray]
+          else if (Array.isArray(first) && first.length === 2 && Array.isArray(first[1]) && (first[1].length === 0 || Array.isArray(first[1][0]))) {
+            for (const pair of container) {
+              if (Array.isArray(pair) && Array.isArray(pair[1])) {
+                groups.push([String(pair[0] || defaultTopic), pair[1]]);
+              }
+            }
+          }
+          // Case 3: Flat array of word tuples
+          else if (Array.isArray(first)) {
+            groups.push([defaultTopic, container]);
+          }
+        } else if (typeof container === 'object') {
+          // Case 4: Plain object { "Topic": [ [...], ... ] }
+          for (const [k, v] of Object.entries(container)) {
+            if (Array.isArray(v)) {
+              groups.push([String(k), v]);
+            } else if (v && typeof v === 'object') {
+              const arr = v.words || v.items || v.w || v.list || Object.values(v).find(Array.isArray);
+              if (Array.isArray(arr)) groups.push([String(v.title || v.name || k), arr]);
+            }
+          }
+        }
+        return groups;
+      }
+
+      function normalizeLangData(lang, code) {
+        const cards = [];
+        const vars = extractVarsFromJs(code, ['EN', 'KO', 'KIIP_WORDS', 'ZH', 'ZH_UNITS']);
+
+        if (lang === 'en' && vars.EN) {
+          for (const [topic, rows] of iterateTopicGroups(vars.EN, 'Tiếng Anh')) {
+            rows.forEach((r, idx) => {
+              if (!Array.isArray(r) || !r[0]) return;
+              const term = String(r[0]).trim();
+              const pos = r[1] ? String(r[1]).trim() : '';
+              const meaning = r[2] ? String(r[2]).trim() : '';
+              const note = r[3] ? String(r[3]).trim() : '';
+              const example = r[4] ? String(r[4]).trim() : '';
+              const translation = r[5] ? String(r[5]).trim() : '';
+              cards.push({
+                id: `en:${term}:${idx}`,
+                lang: 'en',
+                topic,
+                term,
+                sub: pos,
+                meaning,
+                note,
+                example,
+                translation,
+                speechLang: 'en-US'
+              });
+            });
+          }
+        }
+
+        if (lang === 'ko') {
+          if (vars.KO) {
+            for (const [topic, rows] of iterateTopicGroups(vars.KO, 'Tiếng Hàn')) {
+              rows.forEach((r, idx) => {
+                if (!Array.isArray(r) || !r[0]) return;
+                const term = String(r[0]).trim();
+                const meaning = r[1] ? String(r[1]).trim() : '';
+                const note = r[2] ? String(r[2]).trim() : '';
+                const example = r[3] ? String(r[3]).trim() : '';
+                const translation = r[4] ? String(r[4]).trim() : '';
+                cards.push({
+                  id: `ko:${term}:${idx}`,
+                  lang: 'ko',
+                  topic,
+                  term,
+                  sub: 'Giao tiếp',
+                  meaning,
+                  note,
+                  example,
+                  translation,
+                  speechLang: 'ko-KR'
+                });
+              });
+            }
+          }
+          if (Array.isArray(vars.KIIP_WORDS)) {
+            vars.KIIP_WORDS.forEach((r, idx) => {
+              if (!Array.isArray(r) || r.length < 3) return;
+              const unit = r[0];
+              const term = String(r[1]).trim();
+              const meaning = r[2] ? String(r[2]).trim() : '';
+              const note = r[3] ? String(r[3]).trim() : '';
+              const customId = r[4] ? String(r[4]).trim() : `ko-kiip:${unit}:${term}:${idx}`;
+              cards.push({
+                id: customId,
+                lang: 'ko',
+                topic: `KIIP 초급 1 · Bài ${unit}`,
+                term,
+                sub: 'KIIP 초급 1',
+                meaning,
+                note,
+                example: '',
+                translation: '',
+                speechLang: 'ko-KR'
+              });
+            });
+          }
+        }
+
+        if (lang === 'zh' && vars.ZH) {
+          for (const [topic, rows] of iterateTopicGroups(vars.ZH, 'Tiếng Trung')) {
+            rows.forEach((r, idx) => {
+              if (!Array.isArray(r) || !r[0]) return;
+              const term = String(r[0]).trim();
+              const pinyin = r[1] ? String(r[1]).trim() : '';
+              const meaning = r[2] ? String(r[2]).trim() : '';
+              const note = r[3] ? String(r[3]).trim() : '';
+              const example = r[4] ? String(r[4]).trim() : '';
+              const translation = r[5] ? String(r[5]).trim() : '';
+              const customId = r[6] ? String(r[6]).trim() : `zh:${term}:${idx}`;
+              cards.push({
+                id: customId,
+                lang: 'zh',
+                topic,
+                term,
+                sub: pinyin,
+                meaning,
+                note,
+                example,
+                translation,
+                speechLang: 'zh-CN'
+              });
+            });
+          }
+        }
+
+        return cards;
+      }
+
+      async function fetchRepoFile(filename) {
+        const urls = [
+          `https://cdn.jsdelivr.net/gh/${REPO_OWNER}/${REPO_NAME}@${REPO_BRANCH}/${filename}`,
+          `https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${REPO_BRANCH}/${filename}`
+        ];
+        let lastErr = null;
+        for (const url of urls) {
+          try {
+            const res = await fetch(url, { cache: 'no-cache' });
+            if (res.ok) return await res.text();
+            lastErr = new Error(`HTTP ${res.status}`);
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+        throw lastErr || new Error('Không thể tải ' + filename);
+      }
+
+      async function syncFromGithub() {
+        syncMeta.status = 'loading';
+        updateSyncUI();
+        const collected = [];
+        let koCnt = 0, enCnt = 0, zhCnt = 0;
+
+        const results = await Promise.allSettled(
+          DATA_FILES.map(async (item) => {
+            const code = await fetchRepoFile(item.file);
+            return { lang: item.lang, cards: normalizeLangData(item.lang, code) };
+          })
+        );
+
+        for (const r of results) {
+          if (r.status === 'fulfilled' && r.value.cards.length > 0) {
+            collected.push(...r.value.cards);
+            if (r.value.lang === 'ko') koCnt += r.value.cards.length;
+            if (r.value.lang === 'en') enCnt += r.value.cards.length;
+            if (r.value.lang === 'zh') zhCnt += r.value.cards.length;
+          }
+        }
+
+        if (collected.length > 0) {
+          allCards = collected;
+          syncMeta = { status: 'synced', ko: koCnt, en: enCnt, zh: zhCnt, source: 'github' };
+          showToast(`Đã đồng bộ ${collected.length.toLocaleString('vi-VN')} từ từ GitHub!`);
+        } else {
+          allCards = [...FALLBACK_CARDS];
+          syncMeta = {
+            status: 'fallback',
+            ko: FALLBACK_CARDS.filter(c => c.lang === 'ko').length,
+            en: FALLBACK_CARDS.filter(c => c.lang === 'en').length,
+            zh: FALLBACK_CARDS.filter(c => c.lang === 'zh').length,
+            source: 'sample'
+          };
+          showToast('Không kết nối được GitHub — đang dùng bộ mẫu');
+        }
+
+        populateTopicSelect();
+        updateSyncUI();
+        rebuildFeed();
+      }
+
+      function updateSyncUI() {
+        const total = allCards.length;
+        const dot = document.getElementById('syncIndicatorDot');
+        const desktopDot = document.getElementById('desktopSyncDot');
+        const feedStatus = document.getElementById('feedStatusText');
+        const modalDetail = document.getElementById('modalSyncDetail');
+        const cntKo = document.getElementById('cntKoDesktop');
+        const cntEn = document.getElementById('cntEnDesktop');
+        const cntZh = document.getElementById('cntZhDesktop');
+
+        if (cntKo) cntKo.textContent = syncMeta.ko || allCards.filter(c => c.lang === 'ko').length;
+        if (cntEn) cntEn.textContent = syncMeta.en || allCards.filter(c => c.lang === 'en').length;
+        if (cntZh) cntZh.textContent = syncMeta.zh || allCards.filter(c => c.lang === 'zh').length;
+
+        if (syncMeta.status === 'loading') {
+          if (dot) dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-slate-950 animate-pulse';
+          if (desktopDot) desktopDot.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Đang tải...';
+          if (feedStatus) feedStatus.textContent = 'Đang đồng bộ GitHub...';
+          if (modalDetail) modalDetail.textContent = 'Đang tải dữ liệu từ dodanh041001/Danh-hoc-tu-vung...';
+        } else if (syncMeta.status === 'synced') {
+          if (dot) dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-slate-950';
+          if (desktopDot) desktopDot.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${total.toLocaleString('vi-VN')} từ`;
+          if (feedStatus) feedStatus.textContent = `${total.toLocaleString('vi-VN')} từ • GitHub`;
+          if (modalDetail) modalDetail.textContent = `Đã đồng bộ ${total.toLocaleString('vi-VN')} từ (Hàn: ${syncMeta.ko}, Anh: ${syncMeta.en}, Trung: ${syncMeta.zh}).`;
+        } else {
+          if (dot) dot.className = 'absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-rose-400 border-2 border-slate-950';
+          if (desktopDot) desktopDot.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Chế độ mẫu';
+          if (feedStatus) feedStatus.textContent = `${total} từ mẫu`;
+          if (modalDetail) modalDetail.textContent = `Không tải được trực tiếp từ GitHub. Đang hiển thị ${total} từ mẫu (bạn có thể bấm Đồng bộ lại hoặc nạp tệp .js từ máy).`;
+        }
+      }
+
+      // --- Topic Dropdown ---
+      function populateTopicSelect() {
+        const select = document.getElementById('topicSelect');
+        if (!select) return;
+        const pool = getLangFilteredCards();
+        const topicCounts = new Map();
+        for (const c of pool) {
+          topicCounts.set(c.topic, (topicCounts.get(c.topic) || 0) + 1);
+        }
+        const prev = activeTopic;
+        select.innerHTML = `<option value="__ALL__">Tất cả chủ đề (${pool.length} từ)</option>`;
+        Array.from(topicCounts.entries()).forEach(([t, count]) => {
+          const opt = document.createElement('option');
+          opt.value = t;
+          opt.textContent = `${t} (${count})`;
+          select.appendChild(opt);
+        });
+        if (topicCounts.has(prev)) {
+          select.value = prev;
+        } else {
+          activeTopic = '__ALL__';
+          select.value = '__ALL__';
+        }
+      }
+
+      function getLangFilteredCards() {
+        if (activeLang === 'saved') {
+          return allCards.filter(c => !!appState.saved[c.id]);
+        }
+        if (activeLang === 'all') return allCards;
+        return allCards.filter(c => c.lang === activeLang);
+      }
+
+      function getEligiblePool() {
+        let pool = getLangFilteredCards();
+        if (activeTopic !== '__ALL__') {
+          pool = pool.filter(c => c.topic === activeTopic);
+        }
+        if (appState.settings.hideMastered) {
+          pool = pool.filter(c => !appState.mastered[c.id]);
+        }
+        return pool;
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // --- Build Infinite Feed Items (Vocab + Surprise Mini-Quiz) ---
+      let poolCursor = [];
+      let vocabSinceQuiz = 0;
+
+      function refillPoolCursor() {
+        const eligible = getEligiblePool();
+        if (eligible.length === 0) {
+          poolCursor = [];
+          return;
+        }
+        // Weight saved/unmastered slightly earlier by shuffling cleanly
+        const unmastered = shuffleArray(eligible.filter(c => !appState.mastered[c.id]));
+        const mastered = shuffleArray(eligible.filter(c => !!appState.mastered[c.id]));
+        poolCursor = [...unmastered, ...mastered];
+      }
+
+      function buildQuizItem(targetCard) {
+        const sameLang = allCards.filter(c => c.lang === targetCard.lang && c.id !== targetCard.id && c.meaning && c.meaning !== targetCard.meaning);
+        const fallbackPool = allCards.filter(c => c.id !== targetCard.id && c.meaning && c.meaning !== targetCard.meaning);
+        const distractorSource = sameLang.length >= 3 ? sameLang : fallbackPool;
+        if (distractorSource.length < 3) return null;
+
+        const distractors = shuffleArray(distractorSource).slice(0, 3).map(c => c.meaning);
+        const options = shuffleArray([targetCard.meaning, ...distractors]);
+        return {
+          type: 'quiz',
+          uid: 'quiz-' + Math.random().toString(36).slice(2, 9),
+          card: targetCard,
+          options,
+          answered: false
+        };
+      }
+
+      function appendBatchToFeed(batchSize) {
+        const feedEl = document.getElementById('feed');
+        if (!feedEl) return;
+
+        const eligible = getEligiblePool();
+        if (eligible.length === 0) {
+          feedEl.innerHTML = `
+            <div class="feed-card theme-ko-0 px-6 text-center items-center">
+              <div class="w-16 h-16 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-4">
+                <i data-lucide="inbox" class="w-8 h-8 text-slate-300"></i>
+              </div>
+              <h3 class="text-lg font-bold text-white">${activeLang === 'saved' ? 'Chưa có từ nào được thả tim' : 'Không có thẻ phù hợp'}</h3>
+              <p class="text-xs text-slate-300 mt-2 max-w-[260px] leading-relaxed">
+                ${activeLang === 'saved'
+                  ? 'Chạm đúp vào thẻ hoặc bấm nút ❤️ khi lướt để lưu lại các từ khó cần ôn.'
+                  : 'Bạn đã thuộc hết bộ lọc này hoặc chưa chọn chủ đề có từ.'}
+              </p>
+              <button id="btnResetFiltersEmpty" type="button" class="mt-5 px-4 py-2 rounded-full bg-white text-slate-950 text-xs font-bold shadow hover:bg-slate-200 transition">
+                Quay lại Dành cho bạn
+              </button>
+            </div>
+          `;
+          if (window.lucide) lucide.createIcons();
+          const btn = document.getElementById('btnResetFiltersEmpty');
+          if (btn) {
+            btn.addEventListener('click', () => {
+              activeLang = 'all';
+              activeTopic = '__ALL__';
+              appState.settings.hideMastered = false;
+              saveState();
+              syncSettingsInputs();
+              updateLangTabStyles();
+              populateTopicSelect();
+              rebuildFeed();
+            });
+          }
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < batchSize; i++) {
+          let nextCard = null;
+          if (retryQueue.length > 0 && Math.random() < 0.45) {
+            nextCard = retryQueue.shift();
+          } else {
+            if (poolCursor.length === 0) refillPoolCursor();
+            nextCard = poolCursor.shift();
+          }
+          if (!nextCard) break;
+
+          const itemIndex = feedItems.length;
+          const vocabItem = {
+            type: 'vocab',
+            uid: `v-${itemIndex}-${nextCard.id}`,
+            card: nextCard,
+            themeIdx: itemIndex % 2
+          };
+          feedItems.push(vocabItem);
+          frag.appendChild(createVocabCardEl(vocabItem, itemIndex));
+          vocabSinceQuiz++;
+
+          if (appState.settings.quizEnabled && vocabSinceQuiz >= 5) {
+            const quizTarget = feedItems[Math.max(0, feedItems.length - 1 - Math.floor(Math.random() * 4))];
+            if (quizTarget && quizTarget.type === 'vocab') {
+              const quizItem = buildQuizItem(quizTarget.card);
+              if (quizItem) {
+                const qIdx = feedItems.length;
+                feedItems.push(quizItem);
+                frag.appendChild(createQuizCardEl(quizItem, qIdx));
+                vocabSinceQuiz = 0;
+              }
+            }
+          }
+        }
+
+        feedEl.appendChild(frag);
+        renderedCount = feedItems.length;
+        if (window.lucide) lucide.createIcons();
+        observeFeedCards();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatExampleHtml(ex, lang) {
+        if (!ex) return '';
+        const safe = escapeHtml(ex);
+        const accent = 'text-white bg-white/15 border-white/25';
+        return safe.replace(/\[([^\]]+)\]/g, `<span class="px-1.5 py-0.5 rounded-md font-bold border ${accent}">$1</span>`);
+      }
+
+      function getLangBadgeMeta(lang) {
+        if (lang === 'ko') return { flag: '🇰🇷', name: 'Hàn', cls: 'bg-white/[0.07] text-zinc-200 border-white/10' };
+        if (lang === 'en') return { flag: '🇬🇧', name: 'Anh', cls: 'bg-white/[0.07] text-zinc-200 border-white/10' };
+        return { flag: '🇨🇳', name: 'Trung', cls: 'bg-white/[0.07] text-zinc-200 border-white/10' };
+      }
+
+      function createVocabCardEl(item, index) {
+        const c = item.card;
+        const badge = getLangBadgeMeta(c.lang);
+        const isSaved = !!appState.saved[c.id];
+        const isMastered = !!appState.mastered[c.id];
+        const revealInitially = !!appState.settings.alwaysReveal;
+
+        const section = document.createElement('section');
+        section.className = `feed-card theme-${c.lang}-${item.themeIdx} px-5 pt-24 pb-16`;
+        section.dataset.feedIndex = String(index);
+        section.dataset.cardId = c.id;
+
+        section.innerHTML = `
+          <!-- Main interactive tap zone -->
+          <div class="card-tap-zone flex-1 flex flex-col justify-center pr-14 cursor-pointer">
+            <!-- Topic & Language Pill -->
+            <div class="flex flex-wrap items-center gap-1.5 mb-4">
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${badge.cls}">
+                ${badge.flag} ${badge.name}
+              </span>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/10 text-slate-200 border border-white/10 truncate max-w-[200px]">
+                ${escapeHtml(c.topic)}
+              </span>
+              ${isMastered ? '<span class="mastered-pill px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/30">✓ Đã thuộc</span>' : ''}
+            </div>
+
+            <!-- Big Word -->
+            <div class="mb-2">
+              <h2 class="text-4xl sm:text-[42px] font-black tracking-tight text-white leading-tight break-words drop-shadow-sm">
+                ${escapeHtml(c.term)}
+              </h2>
+              ${c.sub ? `<div class="mt-2 inline-block px-2.5 py-0.5 rounded-lg bg-white/10 text-sm font-medium text-zinc-300 tracking-wide">${escapeHtml(c.sub)}</div>` : ''}
+            </div>
+
+            <!-- Tap hint when hidden -->
+            <div class="tap-hint mt-4 flex items-center gap-2 text-xs text-white/55 ${revealInitially ? 'hidden' : ''}">
+              <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center">
+                <i data-lucide="hand" class="w-3 h-3"></i>
+              </span>
+              <span>Chạm để mở nghĩa • Chạm đúp để thả tim ❤️</span>
+            </div>
+
+            <!-- Reveal Meaning & Example Box -->
+            <div class="reveal-box ${revealInitially ? 'is-shown' : 'is-hidden'} mt-4 p-4 rounded-2xl bg-black/35 backdrop-blur-md border border-white/15 space-y-3">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider font-bold text-white/45 mb-0.5">Nghĩa tiếng Việt</div>
+                <div class="text-lg font-extrabold text-white leading-snug">${escapeHtml(c.meaning)}</div>
+              </div>
+
+              ${c.note ? `
+                <div class="pt-2 border-t border-white/10">
+                  <div class="text-[11px] uppercase tracking-wider font-bold text-white/45 mb-0.5">${c.lang === 'en' ? 'Cụm từ & ghi chú' : 'Âm Hán-Việt / Ghi chú'}</div>
+                  <div class="text-xs font-medium text-zinc-300 leading-relaxed">${escapeHtml(c.note)}</div>
+                </div>
+              ` : ''}
+
+              ${c.example ? `
+                <div class="pt-2 border-t border-white/10">
+                  <div class="text-[11px] uppercase tracking-wider font-bold text-white/45 mb-1">Ví dụ ngữ cảnh</div>
+                  <p class="text-sm text-slate-100 leading-relaxed">${formatExampleHtml(c.example, c.lang)}</p>
+                  ${c.translation ? `<p class="text-xs text-slate-300/85 mt-1 italic leading-relaxed">${escapeHtml(c.translation)}</p>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- TikTok-style Right Floating Action Rail -->
+          <div class="absolute right-3 bottom-20 z-20 flex flex-col items-center gap-4">
+            <!-- Heart / Save -->
+            <button type="button" class="btn-heart flex flex-col items-center gap-1 group" title="Lưu từ khó">
+              <div class="heart-circle w-11 h-11 rounded-full ${isSaved ? 'bg-rose-500/30 border-rose-400/60 text-rose-400' : 'bg-black/45 border-white/15 text-white'} backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105">
+                <i data-lucide="heart" class="w-5 h-5 ${isSaved ? 'fill-rose-500 text-rose-400' : ''}"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-white/80 drop-shadow">${isSaved ? 'Đã lưu' : 'Lưu'}</span>
+            </button>
+
+            <!-- Speak TTS -->
+            <button type="button" class="btn-speak flex flex-col items-center gap-1 group" title="Nghe phát âm">
+              <div class="speak-circle w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-white flex items-center justify-center transition active:scale-90 group-hover:scale-105">
+                <i data-lucide="volume-2" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-white/80 drop-shadow">Nghe</span>
+            </button>
+
+            <!-- Mastered -->
+            <button type="button" class="btn-master flex flex-col items-center gap-1 group" title="Đánh dấu đã thuộc (+10 XP)">
+              <div class="master-circle w-11 h-11 rounded-full ${isMastered ? 'bg-emerald-500/35 border-emerald-400/70 text-emerald-300' : 'bg-black/45 border-white/15 text-white'} backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105">
+                <i data-lucide="check" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-white/80 drop-shadow">${isMastered ? 'Thuộc' : 'Thuộc?'}</span>
+            </button>
+
+            <!-- Repeat Soon -->
+            <button type="button" class="btn-again flex flex-col items-center gap-1 group" title="Nhắc lại sớm sau vài thẻ">
+              <div class="w-11 h-11 rounded-full bg-zinc-900/80 backdrop-blur-md border border-white/10 text-zinc-200 flex items-center justify-center transition active:scale-90 group-hover:scale-105">
+                <i data-lucide="repeat" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-white/80 drop-shadow">Ôn sớm</span>
+            </button>
+
+            <!-- Toggle Reveal -->
+            <button type="button" class="btn-reveal flex flex-col items-center gap-1 group" title="Hiện/ẩn nghĩa">
+              <div class="w-11 h-11 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-slate-200 flex items-center justify-center transition active:scale-90 group-hover:scale-105">
+                <i data-lucide="eye" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-semibold text-white/80 drop-shadow">Nghĩa</span>
+            </button>
+          </div>
+        `;
+
+        // Wire Tap vs Double-Tap on card
+        const tapZone = section.querySelector('.card-tap-zone');
+        let lastTapTime = 0;
+        let singleTapTimeout = null;
+
+        tapZone.addEventListener('click', (e) => {
+          const now = Date.now();
+          const delta = now - lastTapTime;
+          lastTapTime = now;
+
+          if (delta < 280 && delta > 0) {
+            clearTimeout(singleTapTimeout);
+            triggerDoubleTapHeart(section, c, e);
+          } else {
+            singleTapTimeout = setTimeout(() => {
+              toggleCardReveal(section);
+            }, 220);
+          }
+        });
+
+        section.querySelector('.btn-heart').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSaveCard(section, c);
+        });
+
+        section.querySelector('.btn-speak').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const circle = section.querySelector('.speak-circle');
+          speakTerm(c.term, c.speechLang, circle);
+        });
+
+        section.querySelector('.btn-master').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleMasterCard(section, c);
+        });
+
+        section.querySelector('.btn-again').addEventListener('click', (e) => {
+          e.stopPropagation();
+          retryQueue.push(c);
+          playSfx('flip');
+          showToast('Đã hẹn nhắc lại thẻ này sau vài lượt lướt 🔁');
+          scrollToFeedIndex(index + 1);
+        });
+
+        section.querySelector('.btn-reveal').addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCardReveal(section);
+        });
+
+        return section;
+      }
+
+      function createQuizCardEl(item, index) {
+        const c = item.card;
+        const badge = getLangBadgeMeta(c.lang);
+        const section = document.createElement('section');
+        section.className = 'feed-card theme-quiz px-5 pt-24 pb-16';
+        section.dataset.feedIndex = String(index);
+        section.dataset.isQuiz = 'true';
+
+        const optionsHtml = item.options.map((opt, idx) => `
+          <button type="button" data-opt-idx="${idx}" class="quiz-opt w-full text-left px-4 py-3.5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.14] border border-white/15 text-sm font-semibold text-white transition active:scale-[0.98] flex items-center justify-between gap-3">
+            <span class="leading-snug">${escapeHtml(opt)}</span>
+            <span class="opt-icon shrink-0 text-xs font-bold text-white/40">${String.fromCharCode(65 + idx)}</span>
+          </button>
+        `).join('');
+
+        section.innerHTML = `
+          <div class="flex-1 flex flex-col justify-center">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/10 text-zinc-200 border border-white/15">
+                ⚡ THỬ THÁCH NHANH +25 XP
+              </span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${badge.cls}">
+                ${badge.flag} ${badge.name}
+              </span>
+            </div>
+
+            <div class="mb-5">
+              <div class="text-xs text-slate-300 mb-1">Từ này có nghĩa là gì?</div>
+              <div class="flex items-center gap-3">
+                <h2 class="text-3xl sm:text-4xl font-black text-white tracking-tight">${escapeHtml(c.term)}</h2>
+                <button type="button" class="quiz-speak w-9 h-9 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-cyan-300 hover:bg-white/20 shrink-0" title="Nghe phát âm">
+                  <i data-lucide="volume-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+              ${c.sub ? `<div class="text-xs font-semibold text-cyan-200 mt-1">${escapeHtml(c.sub)}</div>` : ''}
+            </div>
+
+            <div class="space-y-2.5 quiz-options">
+              ${optionsHtml}
+            </div>
+
+            <div class="quiz-feedback mt-4 min-h-[28px] text-xs font-bold text-center"></div>
+          </div>
+        `;
+
+        section.querySelector('.quiz-speak').addEventListener('click', (e) => {
+          e.stopPropagation();
+          speakTerm(c.term, c.speechLang, e.currentTarget);
+        });
+
+        const optBtns = section.querySelectorAll('.quiz-opt');
+        const fbEl = section.querySelector('.quiz-feedback');
+
+        optBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (item.answered) return;
+            item.answered = true;
+            const chosen = item.options[Number(btn.dataset.optIdx)];
+            const isCorrect = chosen === c.meaning;
+
+            optBtns.forEach((b) => {
+              const val = item.options[Number(b.dataset.optIdx)];
+              b.disabled = true;
+              if (val === c.meaning) {
+                b.className = 'quiz-opt w-full text-left px-4 py-3.5 rounded-2xl bg-emerald-500/30 border border-emerald-400 text-sm font-bold text-emerald-100 flex items-center justify-between gap-3';
+                b.querySelector('.opt-icon').textContent = '✓';
+              } else if (b === btn && !isCorrect) {
+                b.className = 'quiz-opt w-full text-left px-4 py-3.5 rounded-2xl bg-rose-500/30 border border-rose-400 text-sm font-bold text-rose-100 flex items-center justify-between gap-3';
+                b.querySelector('.opt-icon').textContent = '✕';
+              } else {
+                b.classList.add('opacity-45');
+              }
+            });
+
+            if (isCorrect) {
+              const bonus = 25 * Math.min(appState.combo, 5);
+              addXp(bonus);
+              incrementCombo();
+              playSfx('quizRight');
+              fireMiniConfetti();
+              showXpPop(`+${bonus} XP 🔥`, 'text-amber-300');
+              fbEl.innerHTML = '<span class="text-emerald-300">Chính xác! Lướt tiếp giữ chuỗi combo nhé 🚀</span>';
+              setTimeout(() => {
+                if (activeFeedIndex === index) scrollToFeedIndex(index + 1);
+              }, 1150);
+            } else {
+              resetCombo();
+              retryQueue.push(c);
+              playSfx('quizWrong');
+              fbEl.innerHTML = '<span class="text-rose-300">Chưa đúng — mình sẽ nhắc lại từ này sớm nhé!</span>';
+            }
+          });
+        });
+
+        return section;
+      }
+
+      // --- Card Interactions ---
+      function toggleCardReveal(section) {
+        const box = section.querySelector('.reveal-box');
+        const hint = section.querySelector('.tap-hint');
+        if (!box) return;
+        const willShow = box.classList.contains('is-hidden');
+        if (willShow) {
+          box.classList.remove('is-hidden');
+          box.classList.add('is-shown');
+          if (hint) hint.classList.add('hidden');
+          playSfx('flip');
+        } else {
+          box.classList.add('is-hidden');
+          box.classList.remove('is-shown');
+          if (hint) hint.classList.remove('hidden');
+        }
+      }
+
+      function triggerDoubleTapHeart(section, card, event) {
+        const rect = section.getBoundingClientRect();
+        const x = (event.clientX || rect.left + rect.width / 2) - rect.left;
+        const y = (event.clientY || rect.top + rect.height / 2) - rect.top;
+
+        const heart = document.createElement('div');
+        heart.className = 'heart-burst text-6xl select-none';
+        heart.style.left = `${x}px`;
+        heart.style.top = `${y}px`;
+        heart.textContent = '❤️';
+        section.appendChild(heart);
+        setTimeout(() => heart.remove(), 800);
+
+        if (!appState.saved[card.id]) {
+          toggleSaveCard(section, card);
+        } else {
+          playSfx('heart');
+        }
+      }
+
+      function toggleSaveCard(section, card) {
+        const nowSaved = !appState.saved[card.id];
+        if (nowSaved) {
+          appState.saved[card.id] = Date.now();
+          playSfx('heart');
+          showToast('Đã lưu vào mục ❤️ Đã lưu');
+        } else {
+          delete appState.saved[card.id];
+          showToast('Đã bỏ lưu từ này');
+        }
+        saveState();
+        updateHud();
+
+        const btn = section.querySelector('.btn-heart');
+        if (btn) {
+          const circle = btn.querySelector('.heart-circle');
+          const icon = btn.querySelector('svg, i');
+          const label = btn.querySelector('span');
+          if (nowSaved) {
+            circle.className = 'heart-circle w-11 h-11 rounded-full bg-rose-500/30 border-rose-400/60 text-rose-400 backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105';
+            if (icon) icon.classList.add('fill-rose-500', 'text-rose-400');
+            if (label) label.textContent = 'Đã lưu';
+          } else {
+            circle.className = 'heart-circle w-11 h-11 rounded-full bg-black/45 border-white/15 text-white backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105';
+            if (icon) icon.classList.remove('fill-rose-500', 'text-rose-400');
+            if (label) label.textContent = 'Lưu';
+          }
+        }
+      }
+
+      function toggleMasterCard(section, card) {
+        const nowMastered = !appState.mastered[card.id];
+        if (nowMastered) {
+          appState.mastered[card.id] = Date.now();
+          const gain = 10;
+          addXp(gain);
+          incrementCombo();
+          playSfx('master');
+          fireMiniConfetti();
+          showXpPop(`+${gain} XP ✓`, 'text-emerald-300');
+        } else {
+          delete appState.mastered[card.id];
+          showToast('Đã bỏ đánh dấu thuộc');
+        }
+        saveState();
+        updateHud();
+
+        const btn = section.querySelector('.btn-master');
+        if (btn) {
+          const circle = btn.querySelector('.master-circle');
+          const label = btn.querySelector('span');
+          if (nowMastered) {
+            circle.className = 'master-circle w-11 h-11 rounded-full bg-emerald-500/35 border-emerald-400/70 text-emerald-300 backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105';
+            if (label) label.textContent = 'Thuộc';
+          } else {
+            circle.className = 'master-circle w-11 h-11 rounded-full bg-black/45 border-white/15 text-white backdrop-blur-md border flex items-center justify-center transition active:scale-90 group-hover:scale-105';
+            if (label) label.textContent = 'Thuộc?';
+          }
+        }
+
+        // Auto-advance smoothly when marking mastered
+        if (nowMastered) {
+          const idx = Number(section.dataset.feedIndex);
+          setTimeout(() => {
+            if (activeFeedIndex === idx) scrollToFeedIndex(idx + 1);
+          }, 520);
+        }
+      }
+
+      // --- Gamification ---
+      function addXp(amount) {
+        const prevLv = Math.floor(appState.xp / 100) + 1;
+        appState.xp += amount;
+        const newLv = Math.floor(appState.xp / 100) + 1;
+        if (newLv > prevLv) {
+          showToast(`🎉 Lên cấp Lv.${newLv}! Quá đỉnh!`);
+          fireMiniConfetti();
+        }
+        saveState();
+        updateHud();
+      }
+
+      function incrementCombo() {
+        appState.combo = Math.min(appState.combo + 1, 99);
+        const badge = document.getElementById('comboBadge');
+        if (badge) {
+          badge.classList.add('scale-115');
+          setTimeout(() => badge.classList.remove('scale-115'), 180);
+        }
+        saveState();
+        updateHud();
+      }
+
+      function resetCombo() {
+        appState.combo = 1;
+        saveState();
+        updateHud();
+      }
+
+      function markDailyViewed(cardId) {
+        if (!cardId || seenCardIdsThisSession.has(cardId)) return;
+        seenCardIdsThisSession.add(cardId);
+        const prev = appState.dailyCount;
+        appState.dailyCount += 1;
+        if (prev < appState.dailyGoal && appState.dailyCount >= appState.dailyGoal) {
+          showToast(`🏆 Hoàn thành mục tiêu ${appState.dailyGoal} thẻ hôm nay!`);
+          fireMiniConfetti();
+          playSfx('quizRight');
+        }
+        saveState();
+        updateHud();
+      }
+
+      function updateHud() {
+        const lv = Math.floor(appState.xp / 100) + 1;
+        const elCombo = document.getElementById('comboText');
+        const elLv = document.getElementById('levelBadge');
+        const elXp = document.getElementById('xpText');
+        const elMobDaily = document.getElementById('mobileDailyText');
+        const elDeskDaily = document.getElementById('desktopDailyText');
+        const elDeskBar = document.getElementById('desktopDailyBar');
+        const elDeskMast = document.getElementById('desktopMasteredText');
+        const elDeskSaved = document.getElementById('desktopSavedText');
+
+        if (elCombo) elCombo.textContent = `x${appState.combo}`;
+        if (elLv) elLv.textContent = `Lv.${lv}`;
+        if (elXp) elXp.textContent = `${appState.xp} XP`;
+        if (elMobDaily) elMobDaily.textContent = `🎯 ${appState.dailyCount}/${appState.dailyGoal} hôm nay`;
+        if (elDeskDaily) elDeskDaily.textContent = `${appState.dailyCount} / ${appState.dailyGoal}`;
+        if (elDeskBar) {
+          const pct = Math.min(100, Math.round((appState.dailyCount / Math.max(1, appState.dailyGoal)) * 100));
+          elDeskBar.style.width = `${pct}%`;
+        }
+        if (elDeskMast) elDeskMast.textContent = `Đã thuộc: ${Object.keys(appState.mastered).length} từ`;
+        if (elDeskSaved) elDeskSaved.textContent = `Đã lưu: ${Object.keys(appState.saved).length}`;
+
+        const btnSfx = document.getElementById('btnSfx');
+        if (btnSfx) {
+          btnSfx.innerHTML = appState.settings.sfx
+            ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
+            : '<i data-lucide="volume-x" class="w-4 h-4 text-slate-500"></i>';
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      // --- Intersection Observer for Active Card ---
+      let cardObserver = null;
+      function observeFeedCards() {
+        const feedEl = document.getElementById('feed');
+        if (!feedEl) return;
+        if (cardObserver) cardObserver.disconnect();
+
+        cardObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+              const idx = Number(entry.target.dataset.feedIndex);
+              if (Number.isNaN(idx)) continue;
+              activeFeedIndex = idx;
+              const item = feedItems[idx];
+
+              if (item && item.type === 'vocab') {
+                markDailyViewed(item.card.id);
+                if (appState.settings.autoTts || autoPlayOn) {
+                  const circle = entry.target.querySelector('.speak-circle');
+                  speakTerm(item.card.term, item.card.speechLang, circle);
+                }
+              }
+
+              // Infinite scroll buffer
+              if (renderedCount - idx <= 6) {
+                appendBatchToFeed(14);
+              }
+
+              if (autoPlayOn) {
+                scheduleNextAutoPlay(entry.target, item);
+              }
+            }
+          }
+        }, { root: feedEl, threshold: 0.65 });
+
+        feedEl.querySelectorAll('.feed-card').forEach(el => cardObserver.observe(el));
+      }
+
+      function scrollToFeedIndex(idx) {
+        const feedEl = document.getElementById('feed');
+        if (!feedEl) return;
+        const target = feedEl.querySelector(`.feed-card[data-feed-index="${idx}"]`);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      function rebuildFeed() {
+        const feedEl = document.getElementById('feed');
+        if (!feedEl) return;
+        stopAutoPlay(true);
+        feedEl.innerHTML = '';
+        feedItems = [];
+        renderedCount = 0;
+        activeFeedIndex = 0;
+        vocabSinceQuiz = 0;
+        poolCursor = [];
+        refillPoolCursor();
+        appendBatchToFeed(16);
+        feedEl.scrollTop = 0;
+      }
+
+      // --- Hands-Free Auto-Play Mode ---
+      function scheduleNextAutoPlay(cardEl, item) {
+        clearTimeout(autoPlayTimer);
+        const bar = document.getElementById('autoplayBar');
+        const track = document.getElementById('autoplayTrack');
+        if (!autoPlayOn) return;
+        if (track) track.classList.remove('hidden');
+
+        if (bar) {
+          bar.style.transition = 'none';
+          bar.style.width = '0%';
+          void bar.offsetWidth;
+          bar.style.transition = `width ${AUTO_PLAY_MS}ms linear`;
+          bar.style.width = '100%';
+        }
+
+        // Reveal meaning halfway through if vocab card
+        if (item && item.type === 'vocab' && cardEl) {
+          setTimeout(() => {
+            if (!autoPlayOn || activeFeedIndex !== Number(cardEl.dataset.feedIndex)) return;
+            const box = cardEl.querySelector('.reveal-box');
+            const hint = cardEl.querySelector('.tap-hint');
+            if (box && box.classList.contains('is-hidden')) {
+              box.classList.remove('is-hidden');
+              box.classList.add('is-shown');
+              if (hint) hint.classList.add('hidden');
+            }
+          }, Math.round(AUTO_PLAY_MS * 0.42));
+        }
+
+        autoPlayTimer = setTimeout(() => {
+          if (!autoPlayOn) return;
+          scrollToFeedIndex(activeFeedIndex + 1);
+        }, AUTO_PLAY_MS);
+      }
+
+      function toggleAutoPlay() {
+        if (autoPlayOn) {
+          stopAutoPlay(false);
+        } else {
+          autoPlayOn = true;
+          const btn = document.getElementById('btnAutoPlay');
+          if (btn) {
+            btn.classList.add('bg-cyan-500/30', 'border-cyan-400/60', 'text-cyan-200');
+            btn.innerHTML = '<i data-lucide="pause" class="w-4 h-4"></i>';
+            if (window.lucide) lucide.createIcons();
+          }
+          showToast('Đã bật lướt tự động rảnh tay ▶');
+          const feedEl = document.getElementById('feed');
+          const currentEl = feedEl && feedEl.querySelector(`.feed-card[data-feed-index="${activeFeedIndex}"]`);
+          const item = feedItems[activeFeedIndex];
+          if (item && item.type === 'vocab') {
+            speakTerm(item.card.term, item.card.speechLang, currentEl && currentEl.querySelector('.speak-circle'));
+          }
+          scheduleNextAutoPlay(currentEl, item);
+        }
+      }
+
+      function stopAutoPlay(silent) {
+        autoPlayOn = false;
+        clearTimeout(autoPlayTimer);
+        const track = document.getElementById('autoplayTrack');
+        if (track) track.classList.add('hidden');
+        const btn = document.getElementById('btnAutoPlay');
+        if (btn) {
+          btn.classList.remove('bg-cyan-500/30', 'border-cyan-400/60', 'text-cyan-200');
+          btn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i>';
+          if (window.lucide) lucide.createIcons();
+        }
+        if (!silent) showToast('Đã dừng lướt tự động');
+      }
+
+      // --- UI Event Wiring ---
+      function updateLangTabStyles() {
+        document.querySelectorAll('.lang-tab').forEach((btn) => {
+          const isCurrent = btn.dataset.lang === activeLang;
+          if (isCurrent) {
+            btn.className = 'lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-bold transition bg-white text-slate-950 shadow';
+          } else {
+            btn.className = 'lang-tab shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition bg-black/45 text-slate-200 border border-white/15 backdrop-blur-md hover:bg-white/15';
+          }
+        });
+      }
+
+      function syncSettingsInputs() {
+        document.getElementById('toggleAutoTts').checked = !!appState.settings.autoTts;
+        document.getElementById('toggleQuiz').checked = !!appState.settings.quizEnabled;
+        document.getElementById('toggleHideMastered').checked = !!appState.settings.hideMastered;
+        document.getElementById('toggleAlwaysReveal').checked = !!appState.settings.alwaysReveal;
+      }
+
+      document.querySelectorAll('.lang-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeLang = btn.dataset.lang;
+          activeTopic = '__ALL__';
+          updateLangTabStyles();
+          populateTopicSelect();
+          rebuildFeed();
+        });
+      });
+
+      document.getElementById('btnAutoPlay').addEventListener('click', toggleAutoPlay);
+
+      document.getElementById('btnSfx').addEventListener('click', () => {
+        appState.settings.sfx = !appState.settings.sfx;
+        saveState();
+        updateHud();
+        showToast(appState.settings.sfx ? 'Đã bật âm thanh hiệu ứng 🔊' : 'Đã tắt âm thanh hiệu ứng 🔇');
+      });
+
+      // Settings Modal
+      const settingsModal = document.getElementById('settingsModal');
+      function openSettings() { settingsModal.classList.remove('hidden'); }
+      function closeSettings() { settingsModal.classList.add('hidden'); }
+
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettings);
+      document.getElementById('btnCloseSettings').addEventListener('click', closeSettings);
+      document.getElementById('settingsBackdrop').addEventListener('click', closeSettings);
+
+      document.getElementById('btnResyncGithub').addEventListener('click', () => {
+        closeSettings();
+        syncFromGithub();
+      });
+
+      // Manual .js file upload fallback
+      document.getElementById('fileUploadJs').addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (files.length === 0) return;
+        let imported = [];
+        for (const f of files) {
+          try {
+            const text = await f.text();
+            const lower = f.name.toLowerCase();
+            if (lower.includes('en')) imported.push(...normalizeLangData('en', text));
+            else if (lower.includes('ko')) imported.push(...normalizeLangData('ko', text));
+            else if (lower.includes('zh')) imported.push(...normalizeLangData('zh', text));
+            else {
+              imported.push(...normalizeLangData('en', text));
+              imported.push(...normalizeLangData('ko', text));
+              imported.push(...normalizeLangData('zh', text));
+            }
+          } catch (err) {
+            // Skip unreadable file
+          }
+        }
+        if (imported.length > 0) {
+          allCards = imported;
+          syncMeta = {
+            status: 'synced',
+            ko: imported.filter(c => c.lang === 'ko').length,
+            en: imported.filter(c => c.lang === 'en').length,
+            zh: imported.filter(c => c.lang === 'zh').length,
+            source: 'local'
+          };
+          populateTopicSelect();
+          updateSyncUI();
+          rebuildFeed();
+          closeSettings();
+          showToast(`Đã nạp ${imported.length.toLocaleString('vi-VN')} từ từ tệp của bạn!`);
+        } else {
+          showToast('Không đọc được từ vựng từ tệp đã chọn');
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('toggleAutoTts').addEventListener('change', (e) => {
+        appState.settings.autoTts = e.target.checked;
+        saveState();
+      });
+
+      document.getElementById('toggleQuiz').addEventListener('change', (e) => {
+        appState.settings.quizEnabled = e.target.checked;
+        saveState();
+        rebuildFeed();
+      });
+
+      document.getElementById('toggleHideMastered').addEventListener('change', (e) => {
+        appState.settings.hideMastered = e.target.checked;
+        saveState();
+        rebuildFeed();
+      });
+
+      document.getElementById('toggleAlwaysReveal').addEventListener('change', (e) => {
+        appState.settings.alwaysReveal = e.target.checked;
+        saveState();
+        rebuildFeed();
+      });
+
+      document.getElementById('topicSelect').addEventListener('change', (e) => {
+        activeTopic = e.target.value;
+        rebuildFeed();
+      });
+
+      document.getElementById('btnClearTopic').addEventListener('click', () => {
+        activeTopic = '__ALL__';
+        document.getElementById('topicSelect').value = '__ALL__';
+        rebuildFeed();
+      });
+
+      // Reset Progress Confirm Modal
+      const confirmModal = document.getElementById('confirmModal');
+      document.getElementById('btnResetProgress').addEventListener('click', () => {
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
+        appState = JSON.parse(JSON.stringify(defaultState));
+        seenCardIdsThisSession.clear();
+        saveState();
+        syncSettingsInputs();
+        updateHud();
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        closeSettings();
+        rebuildFeed();
+        showToast('Đã đặt lại toàn bộ tiến độ');
+      });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (!settingsModal.classList.contains('hidden') || !confirmModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            closeSettings();
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+          }
+          return;
+        }
+        const feedEl = document.getElementById('feed');
+        const currentEl = feedEl && feedEl.querySelector(`.feed-card[data-feed-index="${activeFeedIndex}"]`);
+        const currentItem = feedItems[activeFeedIndex];
+
+        if (e.key === 'ArrowDown' || e.key.toLowerCase() === 'j') {
+          e.preventDefault();
+          scrollToFeedIndex(activeFeedIndex + 1);
+        } else if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          scrollToFeedIndex(Math.max(0, activeFeedIndex - 1));
+        } else if (e.code === 'Space' && currentEl && currentItem && currentItem.type === 'vocab') {
+          e.preventDefault();
+          toggleCardReveal(currentEl);
+        } else if (e.key.toLowerCase() === 's' && currentEl && currentItem) {
+          speakTerm(currentItem.card.term, currentItem.card.speechLang, currentEl.querySelector('.speak-circle'));
+        } else if (e.key.toLowerCase() === 'h' && currentEl && currentItem && currentItem.type === 'vocab') {
+          toggleSaveCard(currentEl, currentItem.card);
+        } else if (e.key.toLowerCase() === 'm' && currentEl && currentItem && currentItem.type === 'vocab') {
+          toggleMasterCard(currentEl, currentItem.card);
+        }
+      });
+
+      // --- Init ---
+      syncSettingsInputs();
+      updateHud();
+      populateTopicSelect();
+      rebuildFeed();
+      if (window.lucide) lucide.createIcons();
+      syncFromGithub();
+    })();
+  </script>
+</body>
+</html>
